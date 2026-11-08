@@ -53,8 +53,9 @@ pub const Config = struct {
     // colour is taken at an exposure of one (`Exposure()` in the shaders
     // treats the default zero as one), which suits colour already exposed.
     auto_exposure: bool = true,
-    // Depth reaches the far plane at one rather than going on to infinity.
+    // The projection has a finite far plane.
     depth_infinite: bool = false,
+    depth_inverted: bool = true,
     // Logs the device time of each pass, as means over a few hundred
     // dispatches. Needs a queue that carries timestamps; ignored otherwise.
     profile: bool = false,
@@ -180,6 +181,7 @@ pub const Upscaler = struct {
                 .high_dynamic_range = true,
                 .auto_exposure = config.auto_exposure,
                 .depth_infinite = config.depth_infinite,
+                .depth_inverted = config.depth_inverted,
             },
             .max_render_size = .{ .width = config.max_render.width, .height = config.max_render.height },
             .max_upscale_size = .{ .width = config.max_output.width, .height = config.max_output.height },
