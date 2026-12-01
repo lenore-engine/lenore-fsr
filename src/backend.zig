@@ -32,7 +32,7 @@ const log = std.log.scoped(.fsr);
 //   frame's slot of a uniform ring, so the job only records an offset.
 //
 // The caller's frame slot is what makes reuse safe, the same invariant
-// `gpu.PerFrame` states: a slot's descriptor sets and constant blocks are
+// `gpu.per_frame.PerFrame` states: a slot's descriptor sets and constant blocks are
 // rewritten only after that slot's previous submission has completed.
 
 // What a registered image is, and the state it is in when the upscaler starts
@@ -208,7 +208,7 @@ const report_every = 240;
 
 const Profiler = struct {
     pool: vk.QueryPool,
-    support: gpu.GpuTimerSupport,
+    support: gpu.timing.Support,
     variants: [max_frames][timed_per_frame]shaders.Variant,
     counts: [max_frames]u32,
     sum_ns: [shaders.all.len]u64,
@@ -217,7 +217,7 @@ const Profiler = struct {
     dispatches: u32,
 
     fn duration(self: *const Profiler, begin: u64, end: u64) u64 {
-        return gpu.gpuDurationNs(begin, end, self.support.valid_bits, self.support.period_ns);
+        return gpu.timing.durationNs(begin, end, self.support.valid_bits, self.support.period_ns);
     }
 };
 
@@ -233,7 +233,7 @@ pub const InitError = error{
 } || shaders.ReflectionError ||
     vk.DeviceWrapper.CreateDescriptorPoolError ||
     vk.DeviceWrapper.CreateQueryPoolError ||
-    gpu.PerFrameInitError || gpu.PerFrameLayoutError;
+    gpu.per_frame.InitError || gpu.per_frame.LayoutError;
 
 pub const Backend = struct {
     context: *const gpu.Context,
@@ -263,7 +263,7 @@ pub const Backend = struct {
     jobs: [max_jobs]Job,
     job_count: u32,
 
-    constants: gpu.PerFrame(ConstantBlock),
+    constants: gpu.per_frame.PerFrame(ConstantBlock),
     constant_cursor: u32,
 
     barriers: [max_barriers]vk.ImageMemoryBarrier2,
@@ -1205,7 +1205,7 @@ const BuildError = error{
     SamplerUnavailable,
 } || vk.DeviceWrapper.CreateDescriptorSetLayoutError ||
     vk.DeviceWrapper.AllocateDescriptorSetsError ||
-    gpu.Pipeline.CreateError;
+    gpu.pipeline.CreateError;
 
 fn buildPipeline(
     self: *Backend,
@@ -1259,13 +1259,13 @@ fn buildPipeline(
     }, null);
     errdefer device.destroyDescriptorSetLayout(set_layout, null);
 
-    const layout = try gpu.Pipeline.createLayout(self.context, .{ .descriptor_sets = &.{set_layout} });
+    const layout = try gpu.pipeline.createLayout(self.context, .{ .descriptor_sets = &.{set_layout} });
     errdefer device.destroyPipelineLayout(layout, null);
 
-    const module = try gpu.Pipeline.createModule(self.context, shader.spirv);
+    const module = try gpu.pipeline.createModule(self.context, shader.spirv);
     defer device.destroyShaderModule(module, null);
 
-    const handle = try gpu.Pipeline.createCompute(self.context, .{
+    const handle = try gpu.pipeline.createCompute(self.context, .{
         .layout = layout,
         .stage = .{ .module = module, .entry_point = "CS" },
     });

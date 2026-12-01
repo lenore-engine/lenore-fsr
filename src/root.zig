@@ -105,7 +105,7 @@ pub const InitError = error{
     UnsupportedExtent,
     UnsupportedFormat,
     ContextCreationFailed,
-} || backend.InitError || gpu.ImageInitError || gpu.ImageMipViewError || Allocator.Error;
+} || backend.InitError || gpu.image.InitError || gpu.image.MipViewError || Allocator.Error;
 
 pub const DispatchError = error{
     FrameSlotOutOfRange,
