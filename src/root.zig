@@ -97,6 +97,9 @@ pub const Inputs = struct {
     colour: *const External,
     depth: *const External,
     motion: *const External,
+    // One channel at the render extent, 0 where the history may be kept and 1
+    // where it must not be. Null reads as 0 everywhere.
+    reactive: ?*const External = null,
     // Written through its storage view.
     output: *const External,
 };
@@ -248,7 +251,7 @@ pub const Upscaler = struct {
             .depth = resource(inputs.depth, false),
             .motion_vectors = resource(inputs.motion, false),
             .exposure = null_resource,
-            .reactive = null_resource,
+            .reactive = if (inputs.reactive) |reactive| resource(reactive, false) else null_resource,
             .transparency_and_composition = null_resource,
             .dilated_depth = resource(&self.shared[0].external, true),
             .dilated_motion_vectors = resource(&self.shared[2].external, true),
@@ -325,6 +328,7 @@ fn surfaceFormat(format: vk.Format) ffx.SurfaceFormat {
         .r32_sfloat, .d32_sfloat => .r32_float,
         .r32_uint => .r32_uint,
         .r8g8b8a8_unorm => .r8g8b8a8_unorm,
+        .r8_unorm => .r8_unorm,
         else => .unknown,
     };
 }
